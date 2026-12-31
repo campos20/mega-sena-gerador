@@ -1,4 +1,3 @@
-import { TOTAL_COMBINATIONS } from "../constants";
 import { valueDisplay } from "../math.functions";
 
 export const BetsTable = ({ bets }) => {
@@ -12,15 +11,8 @@ export const BetsTable = ({ bets }) => {
     .map((bet) => bet.distinctBets)
     .reduce((a, b) => a + b, 0);
 
-  const coverage = (100 * distinctBets) / TOTAL_COMBINATIONS;
-
   return (
     <div className="text-center">
-      <p>
-        Cobertura: {distinctBets.toLocaleString("pt-BR")} de{" "}
-        {TOTAL_COMBINATIONS.toLocaleString("pt-BR")} combinações possíveis (
-        {coverage.toLocaleString("pt-BR", { maximumSignificantDigits: 3 })}%)
-      </p>
       <table className="table table-striped table-bordered table-hover table-condensed">
         <thead className="thead-dark">
           <tr>
