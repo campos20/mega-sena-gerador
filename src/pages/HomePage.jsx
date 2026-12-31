@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { BetsTable } from "../components/BetsTable";
+import { HowItWorks } from "../components/HowItWorks";
 import { Options } from "../components/Options";
 import { MAX_BET_VALUE, MEGA_SENA_VALUE } from "../constants";
 import { generateBets } from "../engine";
@@ -41,7 +42,7 @@ export const HomePage = () => {
       <form className="container">
         <div className="row">
           <div className="col-12" align="center">
-            <h1>Gerador Mega Sena</h1>
+            <h1>Gerador de Jogos da Mega-Sena</h1>
           </div>
         </div>
         <div className="row">
@@ -88,6 +89,8 @@ export const HomePage = () => {
           setErrorMessage={setErrorMessage}
         />
       </form>
+
+      <HowItWorks />
     </div>
   );
 };

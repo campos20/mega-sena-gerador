@@ -3,9 +3,9 @@ import { FULL_COVERAGE_VALUE, TOTAL_COMBINATIONS } from "../constants";
 export const AboutPage = () => {
   return (
     <div className="container">
-      <h1>Sobre</h1>
+      <h1>Sobre o Gerador de Jogos da Mega-Sena</h1>
       <p>
-        App despretencioso para facilitar a geração de jogos da mega-sena entre
+        App despretensioso para facilitar a geração de jogos da mega-sena entre
         vaquinhas.
       </p>
       <p>
