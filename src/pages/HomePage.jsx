@@ -1,19 +1,15 @@
 import { useState } from "react";
 import { BetsTable } from "../components/BetsTable";
+import { HowItWorks } from "../components/HowItWorks";
 import { Options } from "../components/Options";
-import {
-  CHOICES_MAX,
-  CHOICES_MIN,
-  MAX_BET_VALUE,
-  MEGA_SENA_MAX,
-  MEGA_SENA_MIN,
-  MEGA_SENA_VALUE,
-} from "../constants";
-import { binomial, valueDisplay } from "../math.functions";
+import { MAX_BET_VALUE, MEGA_SENA_VALUE } from "../constants";
+import { generateBets } from "../engine";
+import { valueDisplay } from "../math.functions";
 
 export const HomePage = () => {
   const [value, setValue] = useState(MEGA_SENA_VALUE.toFixed(2));
   const [bets, setBets] = useState([]);
+  const [unusedValue, setUnusedValue] = useState(0);
   const [errorMessage, setErrorMessage] = useState("");
   const [fixedInput, setFixedInput] = useState({
     numbers: [],
@@ -28,103 +24,16 @@ export const HomePage = () => {
       return;
     }
 
+    if (value < MEGA_SENA_VALUE) {
+      setErrorMessage(`O valor mínimo é ${valueDisplay(MEGA_SENA_VALUE)}`);
+      return;
+    }
+
     setErrorMessage("");
-    let newValue = value;
-
-    // Pick from 1 to 60
-    let possibleNumbers = [];
-    for (let j = MEGA_SENA_MIN; j <= MEGA_SENA_MAX; j++) {
-      // If the number is already on the fixed input, we do not include it again.
-      if (fixedInput.numbers.indexOf(j) < 0) {
-        possibleNumbers.push(j);
-      }
-    }
-
-    let newBets = [];
-
-    while (newValue > 0) {
-      let newBetsAdded = false;
-      // j = 6 means a 6 numbers bet, j = 7 means 7 numbers bet.
-      for (let choice = CHOICES_MAX; choice >= CHOICES_MIN; choice--) {
-        let singleCost = binomial(choice, CHOICES_MIN) * MEGA_SENA_VALUE;
-
-        let currentNumberOfBets = Math.floor(newValue / singleCost);
-
-        // i = 2 means 2 bets of 6 numbers (or 7, or whatever `choice` is)
-        // We also restrict to not generate bets smaller than 6 choices.
-        for (
-          let i = 0;
-          i < currentNumberOfBets &&
-          possibleNumbers.length > CHOICES_MIN &&
-          newValue > 0;
-          i++
-        ) {
-          let choices = Object.create(fixedInput.numbers);
-          while (choices.length < choice && possibleNumbers.length > 0) {
-            // Pick a random number
-            let randomIndex = Math.floor(
-              Math.random() * possibleNumbers.length
-            );
-            let choice = possibleNumbers[randomIndex];
-            choices.push(choice);
-
-            // Remove the chosen numbers. This prevents intersections.
-            // TODO allow some clever intersections.
-            possibleNumbers.splice(randomIndex, 1);
-          }
-
-          // Better presentation of numbers. Sort asc.
-          choices.sort((a, b) => a - b);
-
-          let distinctBets = binomial(choices.length, CHOICES_MIN);
-          let currentCost = distinctBets * MEGA_SENA_VALUE;
-          newValue -= currentCost;
-
-          newBetsAdded = true;
-
-          newBets.push({
-            choices,
-            cost: currentCost,
-            distinctBets,
-          });
-        }
-      }
-
-      // Prevent accidental infinite loop
-      if (!newBetsAdded) {
-        break;
-      }
-
-      // In case we run out of possible numbers but we still have cash to spent,
-      // We take 1 number from each bet
-      // This fixes part of the 'some clever intersections' mentioned above.
-      while (newValue > 0 && possibleNumbers.length <= CHOICES_MIN) {
-        let someToAdd = false;
-        for (let i = 0; i < newBets.length; i++) {
-          const bet = newBets[i].choices;
-
-          const availableToAdd = bet.filter(
-            (b) => !possibleNumbers.includes(b)
-          );
-
-          if (availableToAdd.length === 0) {
-            continue;
-          }
-
-          someToAdd = true;
-
-          // Pick a random number
-          let randomIndex = Math.floor(Math.random() * availableToAdd.length);
-          let choice = availableToAdd[randomIndex];
-
-          possibleNumbers.push(choice);
-        }
-        if (!someToAdd) {
-          break;
-        }
-      }
-    }
-
+    const newBets = generateBets(value, fixedInput.numbers);
+    const cost = newBets.reduce((total, bet) => total + bet.cost, 0);
+    const leftover = value - cost;
+    setUnusedValue(leftover >= MEGA_SENA_VALUE ? leftover : 0);
     setBets(newBets);
   };
 
@@ -133,7 +42,7 @@ export const HomePage = () => {
       <form className="container">
         <div className="row">
           <div className="col-12" align="center">
-            <h1>Gerador Mega Sena</h1>
+            <h1>Gerador de Jogos da Mega-Sena</h1>
           </div>
         </div>
         <div className="row">
@@ -165,6 +74,14 @@ export const HomePage = () => {
           <p className="alert alert-danger">{errorMessage}</p>
         )}
 
+        {unusedValue > 0 && (
+          <p className="alert alert-warning">
+            Com esses números fixos, não foi possível usar{" "}
+            {valueDisplay(unusedValue)} sem repetir jogos ou gerar uma lista
+            grande demais.
+          </p>
+        )}
+
         <BetsTable bets={bets} />
         <Options
           fixedInput={fixedInput}
@@ -172,6 +89,8 @@ export const HomePage = () => {
           setErrorMessage={setErrorMessage}
         />
       </form>
+
+      <HowItWorks />
     </div>
   );
 };
